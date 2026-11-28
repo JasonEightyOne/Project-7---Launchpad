@@ -53,11 +53,28 @@ export default function Login() {
         if (error) throw error;
         router.replace("/");
       } else if (mode === "signup") {
+        // Preferred: create a pre-confirmed account on the server (no email is sent).
+        const res = await fetch("/api/signup", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        if (res.ok) {
+          const { error } = await auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          router.replace("/");
+          return;
+        }
+        if (res.status !== 501) {
+          const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(error || "Could not create the account.");
+        }
+        // Fallback when the server has no admin key: regular sign-up.
         const { data, error } = await auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
         if (error) throw error;
         if (data.session) router.replace("/");
         else if (data.user && data.user.identities?.length === 0)
-          setError("This email already has an account. Sign in with an email link once, then set a password from the ⋮ menu.");
+          setError("This email already has an account. Use the Sign in tab.");
         else setNotice(`Almost done: confirm the email we sent to ${email}, then sign in.`);
       } else {
         const { error } = await auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
