@@ -24,6 +24,11 @@ create index if not exists apps_user_position on public.apps (user_id, position)
 
 alter table public.apps enable row level security;
 
+-- Newer Supabase projects don't grant table access to signed-in users automatically.
+grant select, insert, update, delete on table public.apps to authenticated;
+
 drop policy if exists "Users manage their own apps" on public.apps;
 create policy "Users manage their own apps" on public.apps
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
