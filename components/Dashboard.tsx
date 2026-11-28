@@ -3,7 +3,7 @@
 import { DndContext, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy } from "@dnd-kit/sortable";
 import { AnimatePresence, motion } from "framer-motion";
-import { Cloud, Download, HardDrive, LogOut, Moon, MoreVertical, Plus, RefreshCw, Search, Sun, Upload } from "lucide-react";
+import { Cloud, Download, HardDrive, KeyRound, LogOut, Moon, MoreVertical, Plus, RefreshCw, Search, Sun, Upload } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppCard } from "./AppCard";
 import { AppDialog } from "./AppDialog";
@@ -13,6 +13,7 @@ import { CommandPalette } from "./CommandPalette";
 import { Dock } from "./Dock";
 import { EmptyState } from "./EmptyState";
 import { FilterBar } from "./FilterBar";
+import { PasswordDialog } from "./PasswordDialog";
 import { StatsStrip } from "./StatsStrip";
 import { useToast } from "./Toaster";
 import { useApps } from "@/hooks/useApps";
@@ -40,6 +41,7 @@ export function Dashboard({ onSignOut }: { onSignOut?: () => void }) {
   const [dialog, setDialog] = useState<{ open: boolean; editing: AppItem | null }>({ open: false, editing: null });
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
   const [hello, setHello] = useState("Hello");
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -218,7 +220,7 @@ export function Dashboard({ onSignOut }: { onSignOut?: () => void }) {
                       { icon: RefreshCw, label: api.checking ? "Checking…" : "Check all statuses", fn: () => api.refreshStatus(undefined, true) },
                       { icon: Download, label: "Export backup", fn: exportJson },
                       { icon: Upload, label: "Import backup", fn: () => fileRef.current?.click() },
-                      ...(onSignOut ? [{ icon: LogOut, label: "Sign out", fn: onSignOut }] : []),
+                      ...(onSignOut ? [{ icon: KeyRound, label: "Set password", fn: () => setPwOpen(true) }, { icon: LogOut, label: "Sign out", fn: onSignOut }] : []),
                     ].map(({ icon: Icon, label, fn }) => (
                       <button key={label} onClick={() => { setMenu(false); fn(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition hover:bg-line/10">
                         <Icon size={15} /> {label}
@@ -341,6 +343,7 @@ export function Dashboard({ onSignOut }: { onSignOut?: () => void }) {
         onClose={() => setDialog({ open: false, editing: null })}
         onSave={save}
       />
+      <PasswordDialog open={pwOpen} onClose={() => setPwOpen(false)} onDone={() => { setPwOpen(false); toast({ message: "Password saved 🔐 Use it to sign in anywhere" }); }} />
       <CommandPalette
         open={palette}
         onOpenChange={setPalette}
